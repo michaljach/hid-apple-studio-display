@@ -182,7 +182,7 @@ static struct hid_report *asd_find_report(struct hid_device *hdev,
 /* --- DRM connector lookup --------------------------------------------- */
 
 struct asd_connector_search {
-	const char *name;		/* NULL: pick the only connected one */
+	const char *name;		/* NULL: pick the only connected external one */
 	struct device *found;
 	unsigned int n_connected;
 };
@@ -209,6 +209,15 @@ static int asd_match_connector(struct device *dev, void *data)
 
 	if (conn->status != connector_status_connected)
 		return 0;
+
+	/* Exclude internal panels when looking for an external display. */
+	switch (conn->connector_type) {
+	case DRM_MODE_CONNECTOR_eDP:
+	case DRM_MODE_CONNECTOR_LVDS:
+	case DRM_MODE_CONNECTOR_DSI:
+		return 0;
+	}
+
 	if (!s->found)
 		s->found = get_device(dev);
 	s->n_connected++;
